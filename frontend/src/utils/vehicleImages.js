@@ -8,30 +8,44 @@ const assetEntries = Object.entries(localAssets).filter(
   ([path]) => !path.toLowerCase().includes("logo"),
 );
 
+const vehicleImageOverrides = {
+  subaruxv: "XV_subaru.JPG",
+  toyotaxt: "Forrestersubaru_XT.JPG",
+  toyotaxte: "forrestersubaru_XTE (1).jpeg",
+  toyotav8: "toyotaV8 (1).jpeg",
+  subaruforester: "forrester.JPG",
+  toyotalandcruiser: "LAND_gxr.jpeg",
+  caterpillarexcavatrice: "Caterpillar_Excavatrice.jpg",
+  mitsubishifighter: "FIGTHER.jpg",
+  mercedesbenzactros: "Mercedes-Benz Actros.jpg",
+  scaniarseries: "scania.jpg",
+  hovozz3257: "howo.jpg",
+};
+
 const aliases = [
   ["allex", ["alex"]],
   ["alex", ["alex"]],
-  ["harrier", ["HARRIERR"]],
-  ["forrester", ["forrester"]],
+  ["harrier", ["harrier"]],
+  ["forrester", ["forrester", "forester", "forestersubaru", "forrestersubaru"]],
   ["impreza", ["impreza"]],
-  ["corolla", ["corona"]],
+  ["corolla", ["corolla"]],
   ["corona", ["corona"]],
-  ["land cruiser", ["LAND"]],
-  ["land", ["LAND"]],
-  ["ist", ["IST"]],
-  ["premio", ["premio", "premoi"]],
+  ["land cruiser", ["land", "landgxr", "land_gxr"]],
+  ["land", ["land", "landgxr", "land_gxr"]],
+  ["ist", ["ist"]],
+  ["premio", ["premio", "premiosd4", "premiod4"]],
   ["probox", ["probox"]],
-  ["raum", ["Raum"]],
-  ["swift", ["Suift", "swif"]],
-  ["suift", ["Suift", "swif"]],
-  ["tiguan", ["Tiguan", "Tigua", "TUGUAN"]],
-  ["v8", ["V8"]],
-  ["xte", ["XTE", "xte"]],
-  ["xt", ["XT"]],
-  ["xv", ["XV"]],
-  ["subaru", ["subaru"]],
-  ["mercedes benz", ["mhlback"]],
-  ["toyota", ["Toyota", "toyota"]],
+  ["raum", ["raum"]],
+  ["swift", ["swift", "suift", "swif"]],
+  ["suift", ["swift", "suift", "swif"]],
+  ["tiguan", ["tiguan", "tuguan"]],
+  ["v8", ["v8", "toyotav8"]],
+  ["xte", ["xte", "forrestersubaru_xte"]],
+  ["xt", ["xt", "forrestersubaru_xt"]],
+  ["xv", ["xv", "xv_subaru"]],
+  ["subaru", ["subaru", "forestersubaru", "xv_subaru", "impreza"]],
+  ["mercedes benz", ["mhlback", "mercedesbenz", "actros"]],
+  ["toyota", ["toyota", "toyotav8", "toyotatx", "land", "gxr"]],
 ];
 
 const clean = (value) =>
@@ -61,18 +75,22 @@ export function getVehicleImages(vehicle) {
     return validDirectImages;
   }
 
+  const overrideName =
+    vehicleImageOverrides[clean(`${vehicle?.make} ${vehicle?.model}`)];
+  if (overrideName) {
+    const overrideAsset = assetEntries.find(([path]) =>
+      path.endsWith(`/${overrideName}`),
+    );
+    if (overrideAsset) return [overrideAsset[1]];
+  }
+
   const sourceAssets = source
     .map((image) => {
       const directMatch = assetEntries.find(([path]) =>
         clean(path).includes(clean(image)),
       );
       if (directMatch) return directMatch[1];
-
-      const API_BASE_URL =
-        import.meta.env.VITE_API_URL ||
-        "https://mhl-motors-api.onrender.com/api";
-      const serverRoot = API_BASE_URL.replace(/\/api$/, "");
-      return `${serverRoot}/uploads/${String(image).trim()}`;
+      return null;
     })
     .filter(Boolean);
 

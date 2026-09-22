@@ -63,7 +63,11 @@ function findAssets(keywords) {
 }
 
 export function getVehicleImages(vehicle) {
-  const source = vehicle?.images || [];
+  const source = Array.isArray(vehicle?.images)
+    ? vehicle.images
+    : vehicle?.image
+      ? [vehicle.image]
+      : [];
 
   const validDirectImages = source.filter(
     (img) =>

@@ -3,14 +3,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getVehicleImages } from "../utils/vehicleImages";
 
-const PLACEHOLDER = "/placeholder.png";
-
 export default function VehicleCard({ v }) {
   const [isReserved, setIsReserved] = useState(v.isReserved || false);
   const [likeCount, setLikeCount] = useState(v.likes || 0);
 
   const images = getVehicleImages(v);
-  const imageUrl = images[0] || PLACEHOLDER;
+  const imageUrl = images[0] || "";
 
   const handleReservation = () => {
     setIsReserved((previous) => !previous);
@@ -22,14 +20,15 @@ export default function VehicleCard({ v }) {
 
   return (
     <article className="card">
-      <img
-        src={imageUrl}
-        alt={`${v.make} ${v.model}`}
-        onError={(event) => {
-          event.currentTarget.onerror = null;
-          event.currentTarget.src = PLACEHOLDER;
-        }}
-      />
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt={`${v.make} ${v.model}`}
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
+      )}
 
       <div className="pad">
         <div className="muted">
@@ -52,7 +51,11 @@ export default function VehicleCard({ v }) {
 
         <div className="muted" style={{ margin: "8px 0" }}>
           Statut :{" "}
-          <strong style={{ color: isReserved ? "#e63946" : "#2a9d8f" }}>
+          <strong
+            style={{
+              color: isReserved ? "#e63946" : "#2a9d8f",
+            }}
+          >
             {isReserved ? "Réservé" : "Disponible"}
           </strong>
         </div>
@@ -60,12 +63,21 @@ export default function VehicleCard({ v }) {
         <Link
           className="btn"
           to={`/vehicle/${v._id}`}
-          style={{ display: "block", textAlign: "center" }}
+          style={{
+            display: "block",
+            textAlign: "center",
+          }}
         >
           Voir le véhicule
         </Link>
 
-        <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            marginTop: "8px",
+          }}
+        >
           <button
             type="button"
             className="btn"

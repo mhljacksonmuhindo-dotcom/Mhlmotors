@@ -1,66 +1,9 @@
-const localAssets = import.meta.glob("../../img/*", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
-const assetEntries = Object.entries(localAssets).filter(
-  ([path]) => !path.toLowerCase().includes("logo"),
-);
-
-const vehicleImageOverrides = {
-  subaruxv: "XV_subaru.JPG",
-  toyotaxt: "Forrestersubaru_XT.JPG",
-  toyotaxte: "forrestersubaru_XTE (1).jpeg",
-  toyotav8: "toyotaV8 (1).jpeg",
-  subaruforester: "forrester.JPG",
-  toyotalandcruiser: "LAND_gxr.jpeg",
-  caterpillarexcavatrice: "Caterpillar_Excavatrice.jpg",
-  mitsubishifighter: "FIGTHER.jpg",
-  mercedesbenzactros: "Mercedes-Benz Actros.jpg",
-  scaniarseries: "scania.jpg",
-  hovozz3257: "howo.jpg",
-};
-
-const aliases = [
-  ["allex", ["alex"]],
-  ["alex", ["alex"]],
-  ["harrier", ["harrier"]],
-  ["forrester", ["forrester", "forester", "forestersubaru", "forrestersubaru"]],
-  ["impreza", ["impreza"]],
-  ["corolla", ["corolla"]],
-  ["corona", ["corona"]],
-  ["land cruiser", ["land", "landgxr", "land_gxr"]],
-  ["land", ["land", "landgxr", "land_gxr"]],
-  ["ist", ["ist"]],
-  ["premio", ["premio", "premiosd4", "premiod4"]],
-  ["probox", ["probox"]],
-  ["raum", ["raum"]],
-  ["swift", ["swift", "suift", "swif"]],
-  ["suift", ["swift", "suift", "swif"]],
-  ["tiguan", ["tiguan", "tuguan"]],
-  ["v8", ["v8", "toyotav8"]],
-  ["xte", ["xte", "forrestersubaru_xte"]],
-  ["xt", ["xt", "forrestersubaru_xt"]],
-  ["xv", ["xv", "xv_subaru"]],
-  ["subaru", ["subaru", "forestersubaru", "xv_subaru", "impreza"]],
-  ["mercedes benz", ["mhlback", "mercedesbenz", "actros"]],
-  ["toyota", ["toyota", "toyotav8", "toyotatx", "land", "gxr"]],
-];
-
 const clean = (value) =>
   String(value || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 
-function findAssets(keywords) {
-  return assetEntries
-    .filter(([path]) =>
-      keywords.some((keyword) => clean(path).includes(clean(keyword))),
-    )
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([, url]) => url);
-}
+const fileNameOf = (p) => String(p || "").split("/").pop().toLowerCase();
 
 export function getVehicleImages(vehicle) {
   const source = Array.isArray(vehicle?.images)
@@ -69,51 +12,49 @@ export function getVehicleImages(vehicle) {
       ? [vehicle.image]
       : [];
 
-  const validDirectImages = source.filter(
+  // 1. URLs déjà complètes ou base64
+  const direct = source.filter(
     (img) =>
       typeof img === "string" &&
       (img.startsWith("data:image") || /^https?:\/\//i.test(img)),
   );
+  if (direct.length > 0) return direct;
 
-  if (validDirectImages.length > 0) {
-    return validDirectImages;
-  }
+  // 2. Correspondance directe sur le nom de fichier présent dans ../../img/*
+  const matchedFromDb = source
+    .map((img) => {
+      const target = fileNameOf(img);
+      const exact = assetEntries.find(([path]) => fileNameOf(path) === target);
+      if (exact) return exact[1];
+      const cleanedTarget = clean(target);
+      const fuzzy = assetEntries.find(([path]) =>
+        clean(fileNameOf(path)).includes(cleanedTarget),
+      );
+      return fuzzy ? fuzzy[1] : null;
+    })
+    .filter(Boolean);
 
+  if (matchedFromDb.length > 0) return matchedFromDb;
+
+  // 3. Override par marque + modèle
   const overrideName =
     vehicleImageOverrides[clean(`${vehicle?.make} ${vehicle?.model}`)];
   if (overrideName) {
-    const overrideAsset = assetEntries.find(([path]) =>
-      path.endsWith(`/${overrideName}`),
+    const overrideAsset = assetEntries.find(
+      ([path]) => fileNameOf(path) === overrideName.toLowerCase(),
     );
     if (overrideAsset) return [overrideAsset[1]];
   }
 
-  const sourceAssets = source
-    .map((image) => {
-      const directMatch = assetEntries.find(([path]) =>
-        clean(path).includes(clean(image)),
-      );
-      if (directMatch) return directMatch[1];
-      return null;
-    })
-    .filter(Boolean);
-
-  if (sourceAssets.length > 0) {
-    return sourceAssets;
-  }
-
+  // 4. Alias si rien n'a matché avant
   const vehicleText = clean(`${vehicle?.make} ${vehicle?.model}`);
   const matchingAlias = aliases.find(([alias]) =>
     vehicleText.includes(clean(alias)),
   );
-  const matchingAssets = matchingAlias ? findAssets(matchingAlias[1]) : [];
-
-  if (matchingAssets.length > 0) {
-    return matchingAssets;
+  if (matchingAlias) {
+    const found = findAssets(matchingAlias[1]);
+    if (found.length > 0) return found;
   }
 
-  const makeAssets = findAssets([vehicle?.make]);
-  if (makeAssets.length > 0) return makeAssets;
-
-  return assetEntries.slice(0, 1).map(([, url]) => url);
+  return [];
 }

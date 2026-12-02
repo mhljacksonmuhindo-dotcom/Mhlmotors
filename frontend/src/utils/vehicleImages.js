@@ -1,9 +1,5 @@
-const clean = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
 
-const fileNameOf = (p) => String(p || "").split("/").pop().toLowerCase();
+const API_UPLOADS = "https://mhl-motors-api.onrender.com/uploads/";
 
 export function getVehicleImages(vehicle) {
   const source = Array.isArray(vehicle?.images)
@@ -12,49 +8,31 @@ export function getVehicleImages(vehicle) {
       ? [vehicle.image]
       : [];
 
-  // 1. URLs déjà complètes ou base64
-  const direct = source.filter(
-    (img) =>
-      typeof img === "string" &&
-      (img.startsWith("data:image") || /^https?:\/\//i.test(img)),
-  );
-  if (direct.length > 0) return direct;
+  const seen = new Set();
 
-  // 2. Correspondance directe sur le nom de fichier présent dans ../../img/*
-  const matchedFromDb = source
+  return source
+    .filter((img) => typeof img === "string" && img.trim() !== "")
     .map((img) => {
-      const target = fileNameOf(img);
-      const exact = assetEntries.find(([path]) => fileNameOf(path) === target);
-      if (exact) return exact[1];
-      const cleanedTarget = clean(target);
-      const fuzzy = assetEntries.find(([path]) =>
-        clean(fileNameOf(path)).includes(cleanedTarget),
-      );
-      return fuzzy ? fuzzy[1] : null;
+      const value = img.trim();
+
+     
+      if (value.startsWith("data:image")) {
+        return value;
+      }
+
+    
+      if (/^https?:\/\//i.test(value)) {
+        return value;
+      }
+
+      
+      const filename = value.split("/").pop();
+
+      return `${API_UPLOADS}${encodeURIComponent(filename)}`;
     })
-    .filter(Boolean);
-
-  if (matchedFromDb.length > 0) return matchedFromDb;
-
-  // 3. Override par marque + modèle
-  const overrideName =
-    vehicleImageOverrides[clean(`${vehicle?.make} ${vehicle?.model}`)];
-  if (overrideName) {
-    const overrideAsset = assetEntries.find(
-      ([path]) => fileNameOf(path) === overrideName.toLowerCase(),
-    );
-    if (overrideAsset) return [overrideAsset[1]];
-  }
-
-  // 4. Alias si rien n'a matché avant
-  const vehicleText = clean(`${vehicle?.make} ${vehicle?.model}`);
-  const matchingAlias = aliases.find(([alias]) =>
-    vehicleText.includes(clean(alias)),
-  );
-  if (matchingAlias) {
-    const found = findAssets(matchingAlias[1]);
-    if (found.length > 0) return found;
-  }
-
-  return [];
+    .filter((url) => {
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    });
 }

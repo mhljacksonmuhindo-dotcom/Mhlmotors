@@ -1,40 +1,55 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getVehicleImages } from "../utils/vehicleImages";
 
+const PLACEHOLDER = "/placeholder.png";
+
 export default function VehicleCard({ v }) {
- 
   const [isReserved, setIsReserved] = useState(v.isReserved || false);
   const [likeCount, setLikeCount] = useState(v.likes || 0);
 
+  const images = getVehicleImages(v);
+  const imageUrl = images[0] || PLACEHOLDER;
+
   const handleReservation = () => {
-    setIsReserved(!isReserved);
+    setIsReserved((previous) => !previous);
   };
 
   const handleLike = () => {
-    setLikeCount(likeCount + 1);
+    setLikeCount((previous) => previous + 1);
   };
 
   return (
     <article className="card">
-      <img src={getVehicleImages(v)[0]} alt={`${v.make} ${v.model}`} />
+      <img
+        src={imageUrl}
+        alt={`${v.make} ${v.model}`}
+        onError={(event) => {
+          event.currentTarget.onerror = null;
+          event.currentTarget.src = PLACEHOLDER;
+        }}
+      />
+
       <div className="pad">
         <div className="muted">
           {v.category} · {v.year}
         </div>
+
         <h3>
           {v.make} {v.model}
         </h3>
+
         <div className="price">
-          {v.price.toLocaleString()} {v.currency}
+          {Number(v.price || 0).toLocaleString()} {v.currency}
         </div>
+
         <div className="specs">
-          <span>{v.mileage.toLocaleString()} km</span>
+          <span>{Number(v.mileage || 0).toLocaleString()} km</span>
           <span>{v.fuelType}</span>
           <span>{v.transmission}</span>
         </div>
 
-      
         <div className="muted" style={{ margin: "8px 0" }}>
           Statut :{" "}
           <strong style={{ color: isReserved ? "#e63946" : "#2a9d8f" }}>
@@ -42,7 +57,6 @@ export default function VehicleCard({ v }) {
           </strong>
         </div>
 
-        
         <Link
           className="btn"
           to={`/vehicle/${v._id}`}
@@ -51,7 +65,6 @@ export default function VehicleCard({ v }) {
           Voir le véhicule
         </Link>
 
-       
         <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
           <button
             type="button"
